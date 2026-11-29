@@ -129,15 +129,24 @@ async function subscribe(sock) {
 const reacted = new Set();
 
 async function reactToPost(sock, m) {
-  const remote = m && m.key && m.key.remoteJid;
+  const remote = (m && m.key && (m.key.remoteJid || m.key.remoteJidAlt));
   if (!remote || !String(remote).endsWith("@newsletter")) return;
   const jid = channelJid || (await resolveJid(sock));
-  if (!jid || remote !== jid) return;
+  if (!jid || (remote !== jid && m.key.remoteJidAlt !== jid)) {
+    log("ignored newsletter event for another channel:", remote, "configured:", jid);
+    return;
+  }
   const serverId =
+    m.newsletterServerId ||
     m.newsletter_server_id ||
     m.key.server_id ||
-    (m.message && m.message.newsletter_server_id);
-  if (!serverId) return;
+    (m.message && (m.message.newsletter_server_id || m.message.newsletterServerId)) ||
+    // In current Baileys newsletter updates the post id is commonly key.id.
+    m.key.id;
+  if (!serverId) {
+    log("newsletter event had no post id:", JSON.stringify({ remote, key: m.key }));
+    return;
+  }
   const id = String(serverId);
   if (reacted.has(id)) return;
   reacted.add(id);
@@ -145,7 +154,12 @@ async function reactToPost(sock, m) {
   await sleep(1500 + Math.floor(Math.random() * 2500));
   const emoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
   try {
-    await sock.newsletterReactMessage(jid, id, emoji);
+    if (typeof sock.newsletterReactMessage === "function") {
+      await sock.newsletterReactMessage(jid, id, emoji);
+    } else {
+      // Official Baileys reaction payload fallback; no fake engagement is generated.
+      await sock.sendMessage(jid, { react: { text: emoji, key: { remoteJid: jid, id, fromMe: false } } });
+    }
     log(`reacted ${emoji} to post ${id}`);
   } catch (e) {
     reacted.delete(id);

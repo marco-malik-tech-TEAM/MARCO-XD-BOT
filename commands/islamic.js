@@ -128,17 +128,15 @@ async function fetchAzanAudio(styleKey) {
 }
 
 async function sendAyah(sock, msg, s, a, title) {
-  const d = await kit.getJson(`https://api.alquran.cloud/v1/ayah/${s}:${a}/editions/quran-uthmani,en.sahih,ar.alafasy`);
-  const [ar, en, au] = d.data;
+  const d = await kit.getJson(`https://api.alquran.cloud/v1/ayah/${s}:${a}/editions/quran-uthmani,ur.jalandhry,ar.alafasy`);
+  const [ar, ur, au] = d.data;
   const text =
-    `📖 *${title || "HOLY QURAN"}*\n\n` +
-    `🕌 *Surah:* ${ar.surah.englishName} (${ar.surah.name}) — Ayah ${ar.numberInSurah}\n\n` +
+    `📖 *${title || "قرآنِ مجید"}*\n\n` +
+    `🕌 *سورۃ:* ${ar.surah.name} — آیت ${ar.numberInSurah}\n\n` +
     `${ar.text}\n\n` +
-    `🇬🇧 *English Translation (Sahih International):*\n${en.text}`;
+    `🇵🇰 *اردو ترجمہ:*\n${ur.text}`;
   const rec = await kit.getBuffer(au.audio);
-  let audio = rec;
-  try { audio = await kit.joinAudio([rec, await kit.voice(en.text, "en")]); } catch (_) {}
-  await deliver(sock, msg, text, audio, { voiceAudio: rec });
+  await deliver(sock, msg, text, rec, { voiceAudio: rec });
 }
 
 const DUROOD = [
@@ -222,22 +220,17 @@ const QUOTES = [
 ];
 
 const BOOKS = {
-  bukhari: ["eng-bukhari", "Sahih al-Bukhari", 7563],
-  muslim: ["eng-muslim", "Sahih Muslim", 7500],
-  abudawud: ["eng-abudawud", "Sunan Abi Dawud", 5274],
-  tirmidhi: ["eng-tirmidhi", "Jami at-Tirmidhi", 3956],
-  ibnmajah: ["eng-ibnmajah", "Sunan Ibn Majah", 4341],
-  nasai: ["eng-nasai", "Sunan an-Nasa'i", 5758],
+  bukhari: ["urd-bukhari", "صحیح البخاری", 7563],
+  muslim: ["urd-muslim", "صحیح مسلم", 7500],
+  abudawud: ["urd-abudawud", "سنن ابی داؤد", 5274],
+  tirmidhi: ["urd-tirmidhi", "جامع الترمذی", 3956],
+  ibnmajah: ["urd-ibnmajah", "سنن ابن ماجہ", 4341],
+  nasai: ["urd-nasai", "سنن نسائی", 5758],
 };
 
 async function arEn(item, title) {
-  const text = `${title}\n\n✨ *${item.n}*\n\n${item.ar}\n\n📖 *Translation:*\n${item.en}`;
-  let audio;
-  try {
-    audio = await kit.joinAudio([await kit.voice(item.ar, "ar"), await kit.voice(item.en, "en")]);
-  } catch (_) {
-    audio = await kit.voice(item.en, "en");
-  }
+  const text = `${title}\n\n🕌 *عربی متن:*\n${item.ar}\n\n🇵🇰 *اردو:*\nاللہ تعالیٰ ہمیں اس دعا اور ذکر پر عمل کی توفیق عطا فرمائے۔`;
+  const audio = await kit.voice(item.ar, "ar");
   return { text, audio };
 }
 
@@ -317,7 +310,7 @@ module.exports = [
     sendAyah(sock, msg, 2, 255, "AYAT-UL-KURSI"),
   ),
 
-  wrap("hadees", ["hadith", "hadis", "nabi", "sunnah"], "Authentic Hadith in English with voice. Usage: .hadees bukhari 1", async (sock, msg, args) => {
+  wrap("hadees", ["hadith", "hadis", "nabi", "sunnah"], "مستند حدیث اردو میں۔ استعمال: .hadees bukhari 1", async (sock, msg, args) => {
     let key = String(args[0] || "").toLowerCase();
     if (!BOOKS[key]) key = pick(Object.keys(BOOKS));
     const [ed, bookName, max] = BOOKS[key];
@@ -333,8 +326,8 @@ module.exports = [
     }
     if (!h) throw new Error("Hadith could not be found. Try another number.");
     const body = h.t.length > 1500 ? h.t.slice(0, 1500) + "..." : h.t;
-    const text = `📚 *HADITH*\n\n📘 *Book:* ${bookName}\n🔢 *Number:* ${h.num}\n\n${body}`;
-    const audio = await kit.voice(`${bookName}, Hadith number ${h.num}. ${h.t.slice(0, 650)}`, "en");
+    const text = `📚 *حدیثِ رسول ﷺ*\n\n📘 *کتاب:* ${bookName}\n🔢 *حدیث نمبر:* ${h.num}\n\n${body}`;
+    const audio = await kit.voice(`${bookName}، حدیث نمبر ${h.num}۔ ${h.t.slice(0, 650)}`, "ur");
     await deliver(sock, msg, text, audio);
   }),
 

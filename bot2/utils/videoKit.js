@@ -3,7 +3,7 @@
  * videoKit - builds MP4 videos with sound and WhatsApp voice notes for Islamic & Reaction commands.
  *  - voice(text, lang)             -> mp3 Buffer (Google TTS, English by default)
  *  - urduVoice(text, lang)         -> alias for voice(text, lang)
- *  - gifToVideo(gifUrl, audioBuf)  -> mp4 Buffer (looped reaction GIF + voice)
+ *  - gifToVideo(gifUrl, audioBuf)  -> mp4 Buffer (source video/GIF; source audio preserved)
  *  - imageToVideo(imgBuf, audio)   -> mp4 Buffer (still picture with slow zoom + audio)
  *  - joinAudio([buf, buf])         -> mp3 Buffer
  *  - toVoiceNote(buf)              -> { audio, mimetype, ptt }
@@ -161,20 +161,26 @@ async function joinAudio(bufs) {
 
 const VIDEO_OUT = ["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"];
 
-/** Reaction GIF (looped) + voice. */
+/** Convert a remote GIF/video to MP4 without replacing its original soundtrack. */
 async function gifToVideo(gifUrl, audioBuf) {
   const d = tmpDir();
   try {
     const g = path.join(d, "in.gif");
-    const a = path.join(d, "a.mp3");
     const o = path.join(d, "o.mp4");
     fs.writeFileSync(g, await getBuffer(gifUrl));
-    fs.writeFileSync(a, audioBuf);
-    await ff([
-      "-ignore_loop", "0", "-i", g, "-i", a,
-      "-filter_complex", "[0:v]scale=480:-2:flags=lanczos,fps=20,format=yuv420p[v];[1:a]apad=pad_dur=1.2[aa]",
-      "-map", "[v]", "-map", "[aa]", "-t", "30", "-shortest", ...VIDEO_OUT, o,
-    ]);
+    // stream_loop works for both GIF endpoints and MP4/video endpoints.
+    const args = ["-stream_loop", "-1", "-i", g,
+      "-vf", "scale=480:-2:flags=lanczos,fps=20,format=yuv420p",
+      "-map", "0:v:0", "-map", "0:a?", "-t", "30", ...VIDEO_OUT, o];
+    // Backward-compatible explicit audio is only used by callers that opt in.
+    // Reaction commands intentionally omit it so no synthetic TTS is mixed in.
+    if (audioBuf && Buffer.isBuffer(audioBuf)) {
+      const a = path.join(d, "a.mp3");
+      fs.writeFileSync(a, audioBuf);
+      args.splice(4, 0, "-i", a);
+      args.splice(args.indexOf("-map"), 0, "-map", "1:a");
+    }
+    await ff(args);
     return fs.readFileSync(o);
   } finally {
     clean(d);

@@ -21,10 +21,10 @@ module.exports = {
     const wait = await sock.sendMessage(chat, { text: "⏳ Generating your pairing code, please wait..." }, { quoted: msg });
     try {
       const code = await sm.requestPairing(2, number, "wa:" + sender);
-      const pretty = code.match(/.{1,4}/g).join("-");
       await sock.sendMessage(chat, {
         text:
-          `🔑 *Pairing code (Bot 2):*\n\n\`${pretty}\`\n\n` +
+          `🔑 *Pairing code (Bot 2):*\n\n\`${code}\`\n\n` +
+          `📋 Long-press the single 8-character line above to copy only the code.\n\n` +
           `1️⃣ Open WhatsApp\n2️⃣ Settings → Linked Devices → Link a Device\n` +
           `3️⃣ Tap *Link with phone number instead*\n4️⃣ Enter this code\n\n` +
           `⚠️ Enter it *immediately* — it expires in about 60 seconds.\n` +

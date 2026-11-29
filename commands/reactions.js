@@ -1,11 +1,11 @@
 "use strict";
 /**
- * REACTION commands — sends an anime reaction VIDEO with an English voice.
+ * REACTION commands — sends an anime reaction VIDEO with the source media audio.
  * Usage: .hug @user  (or reply to someone with .hug)
  */
 const kit = require("../utils/videoKit");
 
-// name: [gif type, English line ("{a}" = sender, "{b}" = target), emoji, aliases]
+// name: [gif type, caption line ("{a}" = sender, "{b}" = target), emoji, aliases]
 const R = {
   hug:         ["hug", "{a} gave {b} a warm hug", "🤗", ["jhappi"]],
   love:        ["cuddle", "{a} says, {b}, I love you so much", "❤️", ["pyar", "ishq"]],
@@ -68,7 +68,7 @@ module.exports = Object.entries(R).map(([name, [type, line, emoji, aliases]]) =>
   name,
   aliases,
   category: "REACTIONS",
-  description: `Reaction video with English voice: .${name} @user`,
+  description: `Reaction video with the source audio: .${name} @user`,
   async execute(sock, msg) {
     const jid = msg.key.remoteJid;
     try {
@@ -76,10 +76,11 @@ module.exports = Object.entries(R).map(([name, [type, line, emoji, aliases]]) =>
       const me = kit.senderOf(msg);
       const target = kit.targetOf(msg);
       const aName = (msg.pushName || "Friend").trim();
-      const voice = line.replace("{a}", aName).replace("{b}", target ? "you" : "everyone");
       const capLine = line.replace("{a}", kit.tag(me)).replace("{b}", target ? kit.tag(target) : "everyone");
-      const [url, audio] = await Promise.all([gifUrl(type), kit.voice(voice, "en")]);
-      const video = await kit.gifToVideo(url, audio);
+      // Do not generate or overlay TTS: it replaces the video's own soundtrack.
+      // gifToVideo maps the source audio stream when the endpoint returns a video.
+      const url = await gifUrl(type);
+      const video = await kit.gifToVideo(url);
       const mentions = [me, target].filter(Boolean);
       await sock.sendMessage(
         jid,
