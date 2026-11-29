@@ -159,7 +159,14 @@ async function startBot() {
       syncFullHistory: ![],
       shouldSyncHistoryMessage: () => ![],
       markOnlineOnConnect: ![],
-      browser: Browsers && Browsers.androidPhone ? Browsers.androidPhone("Chrome") : ["Chrome", "Android", "15"],
+      // Phone-number linking is issued for a web/desktop companion. Prefer
+      // a browser identity; the Android identity can be rejected at the
+      // final "Enter code" step by WhatsApp.
+      browser: Browsers && typeof Browsers.ubuntu === "function"
+        ? Browsers.ubuntu("Chrome")
+        : Browsers && typeof Browsers.macOS === "function"
+          ? Browsers.macOS("Chrome")
+          : ["Ubuntu", "Chrome", "20.0.04"],
       cachedGroupMetadata: async (_0x49883d) => groupCache["get"](_0x49883d),
       getMessage: async (_0x2fbb3b) => {
         const _0x243252 = require("./utils/messageCache"),

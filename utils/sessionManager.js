@@ -22,8 +22,11 @@ if (path.basename(PROJECT) === "bot2") PROJECT = path.dirname(PROJECT); // when 
 const ENGINES = { 1: PROJECT, 2: path.join(PROJECT, "bot2") };
 const SESSIONS_DIR = process.env.SESSIONS_DIR ? path.resolve(process.env.SESSIONS_DIR) : process.env.DATA_DIR ? path.join(path.resolve(process.env.DATA_DIR), "sessions") : path.join(PROJECT, "sessions");
 const MAX_SESSIONS = parseInt(process.env.MAX_SESSIONS || "0", 10) || 0;
-const CODE_TIMEOUT_MS = 60000;
-const LINK_WAIT_MS = 3 * 60 * 1000;
+// Keep the child alive for the whole code lifetime plus a small grace period.
+// Previously the API advertised 120 seconds while this manager stopped
+// waiting after 60 seconds, which could invalidate an otherwise fresh code.
+const CODE_TIMEOUT_MS = 120000;
+const LINK_WAIT_MS = 5 * 60 * 1000;
 const OWNERS_FILE = path.join(SESSIONS_DIR, "owners.json");
 const BLOCK_FILE = path.join(SESSIONS_DIR, "blocked.json");
 const stats = require("./siteStats");

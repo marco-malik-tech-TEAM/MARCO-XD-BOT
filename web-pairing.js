@@ -28,6 +28,9 @@ const stats = require("./utils/siteStats");
 
 const WEB_DIR = path.join(__dirname, "web");
 const STARTED = Date.now();
+// WhatsApp pairing codes are short-lived. Keep the UI and the backend
+// session window aligned so the child process is not killed while the user
+// is still entering a freshly issued code.
 const CODE_LIFETIME_S = 120;
 
 let startCore = () => {};
